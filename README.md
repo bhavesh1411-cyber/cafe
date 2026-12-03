@@ -1,6 +1,6 @@
 <div align="center">
 
-[![MIST & MUG — A Digital Café Journal](readme-assets/journal-opening.svg)](https://mist-and-mug.onrender.com/)
+[![MIST & MUG — A Digital Café Journal](journal-opening.svg)](https://mist-and-mug.onrender.com/)
 
 ### Coffee tastes different above the clouds.
 
@@ -15,7 +15,7 @@
 ## Welcome to the mountains
 
 
-![Mist & Mug cover](readme-assets/cover.png)
+![Mist & Mug cover](cover.png)
 
 **Mist & Mug** is a fictional, Mussoorie-inspired digital café built as an educational project. It combines atmospheric hospitality design, interactive customer experiences, a structured recommendation system, and a separate analytics dashboard demonstration.
 
@@ -42,7 +42,7 @@ The website opens with a **Three.js/WebGL coffee sequence**: ice → espresso po
 ## The experience
 
 
-![Café experience artwork](readme-assets/discover.png)
+![Café experience artwork](discover.png)
 
 | Experience | What visitors can do |
 |---|---|
@@ -57,9 +57,9 @@ The website opens with a **Three.js/WebGL coffee sequence**: ice → espresso po
 | **Postcards, Winterline & Secret Menu** | Explore seasonal and playful interactive experiences. |
 | **Reservations & Checkout** | Try simulated booking and ordering flows. |
 
-![Find My Cup recommendation illustration](readme-assets/cup-flow.svg)
+![Find My Cup recommendation illustration](cup-flow.svg)
 
-![Café Radio visual](readme-assets/radio-wave.svg)
+![Café Radio visual](radio-wave.svg)
 
 ### Visual storytelling
 
@@ -69,30 +69,30 @@ Food photography remains based on the **existing menu images**. The latest clari
 
 ## The visitor journey
 
-![Visitor journey](readme-assets/journey-flow.svg)
+![Visitor journey](journey-flow.svg)
 
-![Journey artwork](readme-assets/journey.png)
+![Journey artwork](journey.png)
 
 **Visitor journey**
 
 ```mermaid
 flowchart TD
-    A[Visitor arrives] --> B[Cinematic coffee intro]
-    B --> C[Explore Mist and Mug]
+    A[Visitor arrives] --> B[Cinematic intro]
+    B --> C[Explore cafe]
     C --> D[Menu and filters]
     C --> E[Find My Cup]
     C --> F[Find Your Corner]
-    C --> G[Games and Cloud Passport]
+    C --> G[Games and Passport]
     D --> H[Demo cart]
     E --> H
     F --> I[Seating suggestion]
-    G --> J[Rewards and discoveries]
+    G --> J[Rewards]
 ```
 
 ## Behind the atmosphere
 
 
-![Engineering artwork](readme-assets/behind.png)
+![Engineering artwork](behind.png)
 
 The current café experience is based on **HTML, CSS, JavaScript, and Three.js/WebGL**. Menu data, interactive UI logic, and browser-local state drive the customer-facing demonstration. The separately hosted dashboard is a different application and is **not automatically connected to live website orders**.
 
@@ -125,13 +125,13 @@ These are implementation notes, **not a claim that every browser/device combinat
 
 ## The analytics dashboard
 
-[![Dashboard illustration](readme-assets/dashboard-insights.svg)](https://mist-mug-dashboard.onrender.com/)
+[![Dashboard illustration](dashboard-insights.svg)](https://mist-mug-dashboard.onrender.com/)
 
 A separate demonstration for business analytics and reporting. Its figures come from sample/imported data, not automatically from the café website. The admin entry in the café prototype is **not secure production authentication**.
 
 ## Quality & performance
 
-![Historical Lighthouse score visualization](readme-assets/quality-rings.svg)
+![Historical Lighthouse score visualization](quality-rings.svg)
 
 | Lighthouse category | Historical recorded result |
 |---|---:|
