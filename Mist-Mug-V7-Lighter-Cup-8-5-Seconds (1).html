@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mist &amp; Mug — Cinematic Intro V3 Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #060b09;
+      --bg-forest: #0e1a14;
+      --ivory: #f4ede2;
+      --ivory-muted: rgba(244, 237, 226, 0.68);
+      --gold: #c9a25d;
+      --forest: #163024;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 40%, #f2e7d5 0%, #e8dac5 52%, #d5c5ac 100%);
+      color: var(--ivory);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #stage-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #stage-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Subtle atmospheric vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 48%, transparent 47%, rgba(36, 56, 43, 0.20) 100%),
+        linear-gradient(to top, rgba(30, 46, 36, 0.20) 0%, transparent 26%);
+    }
+
+    /* Top subtle prototype badge */
+    .top-bar {
+      position: fixed;
+      top: 22px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(14, 26, 20, 0.62);
+      border: 1px solid rgba(201, 162, 93, 0.24);
+      backdrop-filter: blur(12px);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ivory-muted);
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(201, 162, 93, 0.75);
+    }
+
+    .stage-caption {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(244, 237, 226, 0.85);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(10, 18, 14, 0.5);
+      border: 1px solid rgba(244, 237, 226, 0.09);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Stage 5 Brand Reveal Overlay */
+    .brand-reveal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: clamp(56px, 9vh, 96px);
+      pointer-events: none;
+      z-index: 8;
+      text-align: center;
+    }
+
+    .brand-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      margin-bottom: 10px;
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(2.4rem, 5.2vw, 4.4rem);
+      letter-spacing: 0.22em;
+      text-indent: 0.22em;
+      color: var(--ivory);
+      text-shadow: 0 10px 40px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s, transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+    }
+
+    .brand-tagline {
+      margin-top: 10px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.05rem, 1.8vw, 1.45rem);
+      letter-spacing: 0.06em;
+      color: var(--ivory-muted);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.28s, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.28s;
+    }
+
+    .brand-reveal.visible .brand-eyebrow,
+    .brand-reveal.visible .brand-title,
+    .brand-reveal.visible .brand-tagline {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Prototype Controls Dock */
+    .controls-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(740px, calc(100vw - 32px));
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: rgba(10, 19, 15, 0.78);
+      border: 1px solid rgba(201, 162, 93, 0.22);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ivory-muted);
+      background: rgba(244, 237, 226, 0.06);
+      border: 1px solid rgba(244, 237, 226, 0.12);
+      border-radius: 8px;
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      color: var(--ivory);
+      background: rgba(201, 162, 93, 0.16);
+      border-color: rgba(201, 162, 93, 0.42);
+    }
+
+    button.active {
+      color: #0b1410;
+      background: var(--gold);
+      border-color: var(--gold);
+      font-weight: 600;
+    }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .time-label {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--ivory-muted);
+      min-width: 72px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(244, 237, 226, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid var(--ivory);
+      box-shadow: 0 0 10px rgba(201, 162, 93, 0.65);
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.172.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="stage-canvas"></canvas>
+  <div class="vignette"></div>
+
+  <div class="top-bar">
+    <div class="badge"><span class="badge-dot"></span> Mist &amp; Mug · V3 Prototype</div>
+    <div class="stage-caption" id="stage-caption">Stage 1 — Sculpted Ice</div>
+  </div>
+
+  <div class="brand-reveal" id="brand-reveal">
+    <div class="brand-eyebrow">MUSSOORIE · 2,005 M</div>
+    <h1 class="brand-title">MIST &amp; MUG</h1>
+    <p class="brand-tagline">Come in. It’s cold outside.</p>
+  </div>
+
+  <div class="controls-dock">
+    <div class="scrubber-wrap">
+      <input type="range" id="timeline" min="0" max="8.5" step="0.01" value="0" aria-label="Animation timeline" />
+      <span class="time-label" id="time-label">0.00s / 8.50s</span>
+    </div>
+    <div class="controls-row">
+      <div class="btn-group">
+        <button id="btn-play" class="active">Pause</button>
+        <button id="btn-replay">Replay</button>
+      </div>
+      <div class="btn-group" id="stage-buttons">
+        <button data-time="0.64">1 · Ice</button>
+        <button data-time="2.34">2 · Espresso</button>
+        <button data-time="4.18">3 · Glass</button>
+        <button data-time="6.30">4 · Signature Cup</button>
+        <button data-time="7.86">5 · Brand Reveal</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // -------------------------------------------------------------------------
+    // Math & Easing Helpers
+    // -------------------------------------------------------------------------
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (x, e0, e1) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const easeInOutCubic = (t) => {
+      const x = clamp(t, 0, 1);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+
+    // -------------------------------------------------------------------------
+    // Renderer, Scene, Camera
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById('stage-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      alpha: false
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe8dcc8);
+    scene.fog = new THREE.FogExp2(0xe8dcc8, 0.014);
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
+    camera.position.set(0, 1.55, 6.2);
+
+    // -------------------------------------------------------------------------
+    // Custom Studio Light-Tent PMREM Environment (Crisp Optical Reflections)
+    // -------------------------------------------------------------------------
+    function buildStudioEnvMap() {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x050907);
+
+      const addPanel = (color, intensity, pos, rot, scale) => {
+        const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity) });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        mesh.position.set(...pos);
+        mesh.rotation.set(...rot);
+        mesh.scale.set(...scale);
+        envScene.add(mesh);
+      };
+
+      // Warm amber key softbox (right-front)
+      addPanel(0xffe1b8, 5.2, [5.5, 3.2, 4.2], [0, -0.78, 0], [4.5, 6.2, 1]);
+      // Cool Mussoorie mist rim softbox (left-back)
+      addPanel(0x9bc4dc, 4.6, [-5.8, 2.8, -3.5], [0, 2.25, 0], [4.2, 6.5, 1]);
+      // Overhead crisp specular strip
+      addPanel(0xfff5e8, 3.8, [0, 7.5, 0.8], [Math.PI / 2, 0, 0], [2.4, 7.5, 1]);
+      // Subtle warm back-rim highlight
+      addPanel(0xd8a866, 2.6, [1.8, 2.4, -6.0], [0, 0.25, 0], [3.2, 5.2, 1]);
+      // Deep forest-emerald lower bounce
+      addPanel(0x1f4735, 1.6, [-3.0, -3.5, 2.0], [-Math.PI / 2.4, 0, 0], [8, 8, 1]);
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const rt = pmrem.fromScene(envScene, 0.032);
+      pmrem.dispose();
+      return rt.texture;
+    }
+    scene.environment = buildStudioEnvMap();
+
+    // Direct studio lights for shadows & specular catchlights
+    const keyLight = new THREE.SpotLight(0xffe6c4, 26, 20, Math.PI / 5, 0.55, 1.2);
+    keyLight.position.set(3.8, 5.6, 4.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa6cee3, 2.4);
+    rimLight.position.set(-4.2, 3.8, -3.2);
+    scene.add(rimLight);
+
+    const warmFill = new THREE.PointLight(0xd9924c, 3.5, 10);
+    warmFill.position.set(1.6, 1.2, 2.4);
+    scene.add(warmFill);
+
+    // -------------------------------------------------------------------------
+    // Pedestal / Dark Slate Tabletop & Contact Shadow
+    // -------------------------------------------------------------------------
+    const stageGroup = new THREE.Group();
+    scene.add(stageGroup);
+
+    const pedestalGeo = new THREE.CylinderGeometry(3.4, 3.6, 0.28, 72);
+    const pedestalMat = new THREE.MeshStandardMaterial({
+      color: 0x0a110e,
+      roughness: 0.42,
+      metalness: 0.12,
+      envMapIntensity: 0.8
+    });
+    const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
+    pedestal.position.y = -0.14;
+    pedestal.receiveShadow = true;
+    stageGroup.add(pedestal);
+
+    // Subtle rim ring on pedestal
+    const ringGeo = new THREE.RingGeometry(1.45, 1.48, 72);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xc9a25d,
+      transparent: true,
+      opacity: 0.14
+    });
+    const pedestalRing = new THREE.Mesh(ringGeo, ringMat);
+    pedestalRing.position.y = 0.002;
+    stageGroup.add(pedestalRing);
+
+    // -------------------------------------------------------------------------
+    // Procedural High-Res Cup Artwork Texture (Deep Forest Green + Ivory + Gold)
+    // -------------------------------------------------------------------------
+    function createCupTextures() {
+      const w = 2048;
+      const h = 1024;
+
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = w;
+      colorCanvas.height = h;
+      const ctx = colorCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = w;
+      roughCanvas.height = h;
+      const rCtx = roughCanvas.getContext('2d');
+
+      const metalCanvas = document.createElement('canvas');
+      metalCanvas.width = w;
+      metalCanvas.height = h;
+      const mCtx = metalCanvas.getContext('2d');
+
+      // Base deep forest-green paper body
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#477C60');
+      grad.addColorStop(0.5, '#32684D');
+      grad.addColorStop(1, '#23543D');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Matte paper roughness base
+      rCtx.fillStyle = '#d4d4d4'; // ~0.83 roughness
+      rCtx.fillRect(0, 0, w, h);
+      mCtx.fillStyle = '#000000';
+      mCtx.fillRect(0, 0, w, h);
+
+      // Subtle paper fiber grain
+      for (let i = 0; i < 24000; i++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        const alpha = Math.random() * 0.045;
+        ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`;
+        ctx.fillRect(x, y, Math.random() * 3 + 1, 1);
+
+        const rVal = 200 + Math.floor(Math.random() * 35);
+        rCtx.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+        rCtx.fillRect(x, y, 2, 2);
+      }
+
+      // Subtle vertical paper cup seam on back (x ~ 0 / w)
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(0, 0, 6, h);
+      ctx.fillRect(w - 6, 0, 6, h);
+
+      // Front artwork centered at u = 0.5 (x = 1024)
+      const cx = w * 0.5;
+
+      // Restrained gold mountain contours wrapping gracefully
+      const drawRidge = (points, lineWidth, color, metalColor, roughColor) => {
+        const stroke = (c, style, lw) => {
+          c.save();
+          c.beginPath();
+          c.moveTo(points[0][0], points[0][1]);
+          for (let i = 1; i < points.length; i++) {
+            c.lineTo(points[i][0], points[i][1]);
+          }
+          c.strokeStyle = style;
+          c.lineWidth = lw;
+          c.lineJoin = 'round';
+          c.lineCap = 'round';
+          c.stroke();
+          c.restore();
+        };
+        stroke(ctx, color, lineWidth);
+        stroke(mCtx, metalColor, lineWidth + 2);
+        stroke(rCtx, roughColor, lineWidth + 2);
+      };
+
+      // Primary Mussoorie ridge contour
+      const ridge1 = [
+        [cx - 480, 560], [cx - 330, 515], [cx - 210, 468], [cx - 125, 495],
+        [cx - 42, 412], [cx + 15, 438], [cx + 98, 382], [cx + 176, 446],
+        [cx + 275, 478], [cx + 390, 528], [cx + 480, 560]
+      ];
+      drawRidge(ridge1, 4.5, '#d6b26f', '#e5e5e5', '#424242');
+
+      // Secondary delicate lower contour
+      const ridge2 = [
+        [cx - 420, 584], [cx - 270, 548], [cx - 150, 520], [cx - 60, 535],
+        [cx + 32, 488], [cx + 122, 514], [cx + 225, 532], [cx + 350, 562], [cx + 420, 584]
+      ];
+      drawRidge(ridge2, 2.2, 'rgba(201, 162, 93, 0.72)', '#b0b0b0', '#606060');
+
+      // Thin gold horizon rule
+      drawRidge([[cx - 230, 610], [cx + 230, 610]], 1.8, 'rgba(201, 162, 93, 0.55)', '#999999', '#666666');
+
+      // Accurate Ivory MIST & MUG lettering
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f4ede2';
+      ctx.font = '600 84px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText('MIST & MUG', cx, 305);
+
+      // MUSSOORIE · 2,005 M
+      ctx.fillStyle = '#e8dcc8';
+      ctx.font = '500 26px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText('M U S S O O R I E  ·  2 , 0 0 5  M', cx, 668);
+      ctx.restore();
+
+      const colorTex = new THREE.CanvasTexture(colorCanvas);
+      colorTex.colorSpace = THREE.SRGBColorSpace;
+      colorTex.anisotropy = 8;
+
+      const roughTex = new THREE.CanvasTexture(roughCanvas);
+      const metalTex = new THREE.CanvasTexture(metalCanvas);
+
+      return { colorTex, roughTex, metalTex };
+    }
+
+    // -------------------------------------------------------------------------
+    // Shared Morphable Vessel Geometry (Ice -> Glass -> Cup)
+    // -------------------------------------------------------------------------
+    // Profile rings (0 = bottom center, outer wall up to rim, lip, inner wall down to floor)
+    const RADIAL_SEGS = 72;
+    const PROFILE_COUNT = 44;
+
+    function superSquareRadius(angle, power) {
+      const c = Math.abs(Math.cos(angle));
+      const s = Math.abs(Math.sin(angle));
+      return Math.pow(Math.pow(c, power) + Math.pow(s, power), -1 / power);
+    }
+
+    function buildVesselMorphTargets() {
+      const vertCount = PROFILE_COUNT * (RADIAL_SEGS + 1);
+      const posIce = new Float32Array(vertCount * 3);
+      const posGlass = new Float32Array(vertCount * 3);
+      const posCup = new Float32Array(vertCount * 3);
+      const uvs = new Float32Array(vertCount * 2);
+      const indices = [];
+
+      // Ring distribution:
+      // 0..4:   bottom cap (center -> outer bottom edge)
+      // 5..25:  outer wall (bottom -> rim)
+      // 26..29: rim / rolled lip
+      // 30..40: inner wall (rim -> inner floor)
+      // 41..43: inner floor (edge -> center)
+      for (let p = 0; p < PROFILE_COUNT; p++) {
+        for (let s = 0; s <= RADIAL_SEGS; s++) {
+          const u = s / RADIAL_SEGS;
+          const theta = u * Math.PI * 2 - Math.PI / 2; // front center at u=0.5
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+          const idx = p * (RADIAL_SEGS + 1) + s;
+
+          // --- 1. SCULPTED ICE CUBE ---
+          const sq = superSquareRadius(theta, 7.0);
+          // Organic hand-carved ice imperfections
+          const iceBump =
+            0.018 * Math.sin(theta * 3.0 + p * 0.45) +
+            0.011 * Math.cos(theta * 5.0 - p * 0.7);
+          let ix = 0, iy = 0, iz = 0;
+          const iceHalf = 0.66;
+          const iceH = 1.24;
+
+          if (p <= 4) {
+            const f = p / 4;
+            const r = iceHalf * f * sq;
+            ix = cosT * r;
+            iz = sinT * r;
+            iy = 0.02 + (1 - f) * 0.01;
+          } else if (p <= 25) {
+            const t = (p - 5) / 20;
+            // Beveled top and bottom corners
+            const corner = Math.sin(t * Math.PI);
+            const bevel = 0.88 + 0.12 * Math.pow(corner, 0.35);
+            const r = (iceHalf * bevel + iceBump * corner) * sq;
+            ix = cosT * r;
+            iz = sinT * r;
+            iy = lerp(0.03, iceH, t);
+          } else if (p <= 29) {
+            const t = (p - 25) / 4;
+            const r = lerp(iceHalf * 0.88, iceHalf * 0.72, t) * sq;
+            ix = cosT * r;
+            iz = sinT * r;
+            iy = iceH + Math.sin(t * Math.PI) * 0.025;
+          } else if (p <= 40) {
+            const t = (p - 29) / 11;
+            const r = lerp(iceHalf * 0.72, 0.46, t) * sq;
+            ix = cosT * r;
+            iz = sinT * r;
+            // Subtle top concavity for espresso pour impact
+            iy = lerp(iceH - 0.01, iceH - 0.025, t);
+          } else {
+            const f = 1 - (p - 40) / 3;
+            const r = 0.46 * f * sq;
+            ix = cosT * r;
+            iz = sinT * r;
+            iy = iceH - 0.025 - (1 - f) * 0.005;
+          }
+
+          posIce[idx * 3] = ix;
+          posIce[idx * 3 + 1] = iy;
+          posIce[idx * 3 + 2] = iz;
+
+          // --- 2. CRYSTAL ICED COFFEE GLASS ---
+          const gH = 1.88;
+          const gRBot = 0.56;
+          const gRTop = 0.78;
+          const gThick = 0.045;
+          let gx = 0, gy = 0, gz = 0;
+
+          if (p <= 4) {
+            const f = p / 4;
+            const r = gRBot * f;
+            gx = cosT * r;
+            gz = sinT * r;
+            gy = 0.005;
+          } else if (p <= 25) {
+            const t = (p - 5) / 20;
+            const flare = Math.pow(t, 0.85);
+            const r = lerp(gRBot, gRTop, flare);
+            gx = cosT * r;
+            gz = sinT * r;
+            gy = lerp(0.01, gH, t);
+          } else if (p <= 29) {
+            const t = (p - 25) / 4;
+            const ang = t * Math.PI;
+            const r = gRTop - gThick * 0.5 + Math.cos(ang) * (gThick * 0.5);
+            gx = cosT * r;
+            gz = sinT * r;
+            gy = gH + Math.sin(ang) * 0.022;
+          } else if (p <= 40) {
+            const t = (p - 29) / 11;
+            const r = lerp(gRTop - gThick, gRBot - gThick * 0.9, t);
+            gx = cosT * r;
+            gz = sinT * r;
+            gy = lerp(gH, 0.16, t);
+          } else {
+            const f = 1 - (p - 40) / 3;
+            const r = (gRBot - gThick * 0.9) * f;
+            gx = cosT * r;
+            gz = sinT * r;
+            gy = 0.16;
+          }
+
+          posGlass[idx * 3] = gx;
+          posGlass[idx * 3 + 1] = gy;
+          posGlass[idx * 3 + 2] = gz;
+
+          // --- 3. SIGNATURE MIST & MUG PAPER CUP ---
+          const cH = 1.98;
+          const cRBot = 0.53;
+          const cRTop = 0.78;
+          const cLip = 0.042;
+          let cx = 0, cy = 0, cz = 0;
+
+          if (p <= 4) {
+            const f = p / 4;
+            const r = cRBot * f;
+            cx = cosT * r;
+            cz = sinT * r;
+            cy = 0.02;
+          } else if (p <= 24) {
+            const t = (p - 5) / 19;
+            const r = lerp(cRBot, cRTop, t);
+            cx = cosT * r;
+            cz = sinT * r;
+            cy = lerp(0.02, cH - 0.04, t);
+          } else if (p <= 29) {
+            // Rolled paper rim
+            const t = (p - 24) / 5;
+            const ang = t * Math.PI * 1.4 - 0.3;
+            const r = cRTop + 0.015 + Math.sin(ang) * cLip * 0.65;
+            cx = cosT * r;
+            cz = sinT * r;
+            cy = cH - 0.02 + Math.cos(ang - 1.2) * cLip * 0.65;
+          } else if (p <= 40) {
+            const t = (p - 29) / 11;
+            const r = lerp(cRTop - 0.03, cRBot - 0.03, t);
+            cx = cosT * r;
+            cz = sinT * r;
+            cy = lerp(cH - 0.04, 0.12, t);
+          } else {
+            const f = 1 - (p - 40) / 3;
+            const r = (cRBot - 0.03) * f;
+            cx = cosT * r;
+            cz = sinT * r;
+            cy = 0.12;
+          }
+
+          posCup[idx * 3] = cx;
+          posCup[idx * 3 + 1] = cy;
+          posCup[idx * 3 + 2] = cz;
+
+          // UVs mapped cleanly along outer wall (rings 5..25) for artwork
+          const v = p <= 5 ? 0 : p >= 25 ? 1 : (p - 5) / 20;
+          uvs[idx * 2] = 1 - u; // Correct camera-facing paper-cup lettering (not mirrored).
+          uvs[idx * 2 + 1] = v;
+        }
+      }
+
+      for (let p = 0; p < PROFILE_COUNT - 1; p++) {
+        for (let s = 0; s < RADIAL_SEGS; s++) {
+          const a = p * (RADIAL_SEGS + 1) + s;
+          const b = a + RADIAL_SEGS + 1;
+          const c = a + 1;
+          const d = b + 1;
+          indices.push(a, b, c);
+          indices.push(c, b, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posIce), 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      return { geo, posIce, posGlass, posCup };
+    }
+
+    const vesselData = buildVesselMorphTargets();
+
+    // Refractive Ice / Glass Material
+    const opticalMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transmission: 0.97,
+      ior: 1.31,
+      thickness: 1.45,
+      dispersion: 0.025,
+      roughness: 0.035,
+      metalness: 0.0,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      attenuationColor: new THREE.Color(0xdcf0ff),
+      attenuationDistance: 2.2,
+      envMapIntensity: 1.55,
+      transparent: true,
+      opacity: 1.0
+    });
+
+    const vesselMesh = new THREE.Mesh(vesselData.geo, opticalMat);
+    vesselMesh.castShadow = true;
+    vesselMesh.receiveShadow = true;
+    stageGroup.add(vesselMesh);
+
+    // Conformed Paper Cup Shell (Sweeps upward over the morphing glass in Stage 4)
+    const cupSweepPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), -0.1);
+    const { colorTex, roughTex, metalTex } = createCupTextures();
+    const cupPaperMat = new THREE.MeshStandardMaterial({
+      map: colorTex,
+      roughnessMap: roughTex,
+      metalnessMap: metalTex,
+      roughness: 0.92,
+      metalness: 0.85, // modulated by metalTex (0 on paper, ~0.85 on gold contours)
+      envMapIntensity: 1.15,
+      clippingPlanes: [cupSweepPlane],
+      clipShadows: true,
+      side: THREE.DoubleSide
+    });
+
+    const cupShellMesh = new THREE.Mesh(vesselData.geo, cupPaperMat);
+    cupShellMesh.scale.set(1.004, 1.001, 1.004);
+    cupShellMesh.visible = false;
+    cupShellMesh.castShadow = true;
+    cupShellMesh.receiveShadow = true;
+    stageGroup.add(cupShellMesh);
+
+    // Luminous warm gold sweep ring where glass transforms into forest-green paper
+    const sweepGlowGeo = new THREE.TorusGeometry(0.68, 0.012, 16, 72);
+    sweepGlowGeo.rotateX(Math.PI / 2);
+    const sweepGlowMat = new THREE.MeshBasicMaterial({
+      color: 0xe3b868,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending
+    });
+    const sweepGlowRing = new THREE.Mesh(sweepGlowGeo, sweepGlowMat);
+    stageGroup.add(sweepGlowRing);
+
+    // -------------------------------------------------------------------------
+    // Internal Ice Micro-Bubbles (Stage 1 & early Stage 2)
+    // -------------------------------------------------------------------------
+    const bubbleGroup = new THREE.Group();
+    stageGroup.add(bubbleGroup);
+    const bubbleGeo = new THREE.SphereGeometry(1, 12, 12);
+    const bubbleMat = new THREE.MeshPhysicalMaterial({
+      color: 0xeaf6ff,
+      transmission: 0.85,
+      ior: 1.02,
+      roughness: 0.08,
+      envMapIntensity: 2.0,
+      transparent: true,
+      opacity: 0.8
+    });
+
+    for (let i = 0; i < 48; i++) {
+      const m = new THREE.Mesh(bubbleGeo, bubbleMat);
+      const r = 0.004 + Math.random() * 0.012;
+      m.scale.set(r, r * (0.8 + Math.random() * 0.6), r);
+      m.position.set(
+        (Math.random() - 0.5) * 0.72,
+        0.25 + Math.random() * 0.75,
+        (Math.random() - 0.5) * 0.72
+      );
+      bubbleGroup.add(m);
+    }
+
+    // -------------------------------------------------------------------------
+    // Matte-Black Takeaway Lid (Stage 4)
+    // -------------------------------------------------------------------------
+    function buildCupLid() {
+      // Lathe profile for realistic ergonomic coffee lid
+      const pts = [
+        new THREE.Vector2(0.0, 0.06),
+        new THREE.Vector2(0.48, 0.06),
+        new THREE.Vector2(0.55, 0.14),
+        new THREE.Vector2(0.69, 0.155),
+        new THREE.Vector2(0.76, 0.175),
+        new THREE.Vector2(0.79, 0.12),
+        new THREE.Vector2(0.835, 0.04),
+        new THREE.Vector2(0.84, -0.045),
+        new THREE.Vector2(0.785, -0.055),
+        new THREE.Vector2(0.76, 0.01)
+      ];
+      const lidGeo = new THREE.LatheGeometry(pts, 72);
+      const lidMat = new THREE.MeshPhysicalMaterial({
+        color: 0x151618,
+        roughness: 0.44,
+        metalness: 0.06,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.35,
+        envMapIntensity: 1.15
+      });
+      const lid = new THREE.Mesh(lidGeo, lidMat);
+      lid.castShadow = true;
+
+      // Subtle sip-hole indentation on front rim
+      const sipGeo = new THREE.CapsuleGeometry(0.022, 0.06, 4, 8);
+      sipGeo.rotateZ(Math.PI / 2);
+      const sipMat = new THREE.MeshBasicMaterial({ color: 0x050506 });
+      const sip = new THREE.Mesh(sipGeo, sipMat);
+      sip.position.set(0, 0.165, 0.64);
+      lid.add(sip);
+
+      return lid;
+    }
+
+    const lidMesh = buildCupLid();
+    lidMesh.visible = false;
+    stageGroup.add(lidMesh);
+
+    // -------------------------------------------------------------------------
+    // Espresso Pour Stream, Surface Coat, Puddle, Splash & Internal Coffee
+    // -------------------------------------------------------------------------
+    const STREAM_RINGS = 64;
+    const STREAM_SEGS = 24;
+    const streamGeo = new THREE.BufferGeometry();
+    const streamVerts = new Float32Array(STREAM_RINGS * (STREAM_SEGS + 1) * 3);
+    const streamIdx = [];
+    for (let r = 0; r < STREAM_RINGS - 1; r++) {
+      for (let s = 0; s < STREAM_SEGS; s++) {
+        const a = r * (STREAM_SEGS + 1) + s;
+        const b = a + STREAM_SEGS + 1;
+        streamIdx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    streamGeo.setAttribute('position', new THREE.BufferAttribute(streamVerts, 3));
+    streamGeo.setIndex(streamIdx);
+
+    const espressoMat = new THREE.MeshPhysicalMaterial({
+      color: 0x5a240c,
+      side: THREE.DoubleSide,
+      transmission: 0.08,
+      attenuationColor: new THREE.Color(0x9b400b),
+      attenuationDistance: 0.28,
+      ior: 1.35,
+      roughness: 0.035,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 1.85
+    });
+
+    const streamMesh = new THREE.Mesh(streamGeo, espressoMat);
+    streamMesh.visible = false;
+    // The procedural stream changes bounds every frame. Never cull using stale bounds.
+    streamMesh.frustumCulled = false;
+    stageGroup.add(streamMesh);
+
+    function updateStreamGeometry(topY, bottomY, time) {
+      const pos = streamGeo.attributes.position.array;
+      const fallDistance = Math.max(0.01, topY - bottomY);
+      for (let r = 0; r < STREAM_RINGS; r++) {
+        const f = r / (STREAM_RINGS - 1);
+        const y = topY - fallDistance * f;
+        // The stream narrows under gravity, then thickens slightly at impact.
+        const impact = Math.exp(-Math.pow((f - 0.97) / 0.075, 2));
+        const core = 0.093 / Math.sqrt(1 + f * 1.8) + impact * 0.022;
+        const pulse = 1 + 0.035 * Math.sin(time * 16 - f * 17)
+                        + 0.018 * Math.sin(time * 25 - f * 33);
+        const swayX = 0.014 * Math.sin(time * 4.2 - f * 3.8) * Math.sin(f * Math.PI);
+        const swayZ = -0.13 + 0.012 * Math.sin(time * 3.1 + f * 4.7) * Math.sin(f * Math.PI); // Front-facing visible impact point.
+        for (let j = 0; j <= STREAM_SEGS; j++) {
+          const angle = j / STREAM_SEGS * Math.PI * 2;
+          const asymmetry = 1 + 0.024 * Math.sin(3 * angle + f * 8 - time * 9);
+          const radius = core * pulse * asymmetry;
+          const idx = (r * (STREAM_SEGS + 1) + j) * 3;
+          pos[idx] = swayX + Math.cos(angle) * radius;
+          pos[idx + 1] = y;
+          pos[idx + 2] = swayZ + Math.sin(angle) * radius;
+        }
+      }
+      streamGeo.attributes.position.needsUpdate = true;
+      streamGeo.computeVertexNormals();
+    }
+
+    // Espresso surface cascade over ice (Stage 2)
+    const coatPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.3);
+    const coatMat = new THREE.MeshPhysicalMaterial({
+      color: 0x693013,
+      transmission: 0.25,
+      attenuationColor: new THREE.Color(0x8c3a0b),
+      attenuationDistance: 0.2,
+      roughness: 0.05,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.86,
+      clippingPlanes: [coatPlane],
+      envMapIntensity: 1.7
+    });
+    const coatMesh = new THREE.Mesh(vesselData.geo, coatMat);
+    coatMesh.scale.set(1.008, 1.004, 1.008);
+    coatMesh.visible = false;
+    stageGroup.add(coatMesh);
+
+    // Expanding Espresso Puddle on Pedestal
+    const puddleGeo = new THREE.CircleGeometry(1, 64);
+    puddleGeo.rotateX(-Math.PI / 2);
+    const puddleMat = new THREE.MeshPhysicalMaterial({
+      color: 0x160602,
+      roughness: 0.04,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.9,
+      envMapIntensity: 1.5
+    });
+    const puddleMesh = new THREE.Mesh(puddleGeo, puddleMat);
+    puddleMesh.position.y = 0.004;
+    puddleMesh.visible = false;
+    stageGroup.add(puddleMesh);
+
+    // Ballistic Splash Droplets
+    const droplets = [];
+    const dropGeo = new THREE.SphereGeometry(0.022, 10, 10);
+    for (let i = 0; i < 16; i++) {
+      const d = new THREE.Mesh(dropGeo, espressoMat);
+      d.userData = {
+        angle: (i / 16) * Math.PI * 2 + 0.11 * Math.sin(i * 2.4),
+        speed: 0.56 + (i % 5) * 0.095,
+        phase: ((i * 7) % 17) / 17
+      };
+      d.visible = false;
+      stageGroup.add(d);
+      droplets.push(d);
+    }
+
+    // Internal Liquid & Swirling Crema Surface (Stage 3)
+    const liquidBodyGeo = new THREE.CylinderGeometry(0.68, 0.50, 1, 56, 1, false);
+    const liquidBodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1a0803,
+      transmission: 0.32,
+      attenuationColor: new THREE.Color(0x913c0b),
+      attenuationDistance: 0.45,
+      ior: 1.34,
+      roughness: 0.08,
+      envMapIntensity: 1.4
+    });
+    const liquidBodyMesh = new THREE.Mesh(liquidBodyGeo, liquidBodyMat);
+    liquidBodyMesh.visible = false;
+    stageGroup.add(liquidBodyMesh);
+
+    // Procedural Crema + Ripple Disc
+    function createCremaTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(256, 256, 12, 256, 256, 256);
+      g.addColorStop(0, '#e5aa72');
+      g.addColorStop(0.35, '#c77f45');
+      g.addColorStop(0.75, '#783612');
+      g.addColorStop(1, '#361306');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Swirling tiger-stripe crema rings
+      for (let i = 0; i < 60; i++) {
+        ctx.beginPath();
+        const r = 18 + Math.random() * 210;
+        const a0 = Math.random() * Math.PI * 2;
+        ctx.arc(256, 256, r, a0, a0 + 0.6 + Math.random() * 1.4);
+        ctx.strokeStyle = Math.random() > 0.4 ? 'rgba(240, 194, 138, 0.22)' : 'rgba(48, 16, 5, 0.25)';
+        ctx.lineWidth = 2 + Math.random() * 5;
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const cremaGeo = new THREE.CircleGeometry(0.67, 56);
+    cremaGeo.rotateX(-Math.PI / 2);
+    const cremaMat = new THREE.MeshStandardMaterial({
+      map: createCremaTexture(),
+      roughness: 0.22,
+      metalness: 0.04,
+      envMapIntensity: 1.35
+    });
+    const cremaMesh = new THREE.Mesh(cremaGeo, cremaMat);
+    cremaMesh.visible = false;
+    stageGroup.add(cremaMesh);
+
+    // Floating Ice Cubes inside Glass (Stage 3)
+    const floatIceGroup = new THREE.Group();
+    stageGroup.add(floatIceGroup);
+    const smallIceGeo = new THREE.BoxGeometry(0.24, 0.22, 0.24, 4, 4, 4);
+    // Round box corners slightly
+    const sPos = smallIceGeo.attributes.position;
+    for (let i = 0; i < sPos.count; i++) {
+      const vx = sPos.getX(i);
+      const vy = sPos.getY(i);
+      const vz = sPos.getZ(i);
+      const len = Math.hypot(vx, vy, vz);
+      const factor = lerp(1, 0.18 / (len || 1), 0.25);
+      sPos.setXYZ(i, vx * factor, vy * factor, vz * factor);
+    }
+    smallIceGeo.computeVertexNormals();
+
+    const floatingIceMat = opticalMat.clone();
+    floatingIceMat.thickness = 0.24;
+    floatingIceMat.ior = 1.31;
+    floatingIceMat.dispersion = 0.025;
+    const floatCubes = [
+      { base: [-0.18, 1.36, 0.12], rot: [0.3, 0.6, 0.2] },
+      { base: [0.2, 1.39, -0.09], rot: [-0.2, 1.1, 0.4] },
+      { base: [-0.02, 1.33, -0.22], rot: [0.4, -0.4, -0.3] }
+    ].map((cfg) => {
+      const m = new THREE.Mesh(smallIceGeo, floatingIceMat);
+      m.userData = cfg;
+      floatIceGroup.add(m);
+      return m;
+    });
+    floatIceGroup.visible = false;
+
+    // -------------------------------------------------------------------------
+    // Ethereal Mussoorie Mist / Steam Sprites
+    // -------------------------------------------------------------------------
+    function createMistTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 128, 6, 128, 128, 126);
+      g.addColorStop(0, 'rgba(240, 245, 242, 0.35)');
+      g.addColorStop(0.5, 'rgba(210, 224, 218, 0.12)');
+      g.addColorStop(1, 'rgba(210, 224, 218, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    }
+    const mistTex = createMistTexture();
+    const mistSprites = [];
+    for (let i = 0; i < 12; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: mistTex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.userData = {
+        seed: i * 1.37,
+        isBg: i >= 6
+      };
+      scene.add(sp);
+      mistSprites.push(sp);
+    }
+
+    // -------------------------------------------------------------------------
+    // Morphing & Timeline State
+    // -------------------------------------------------------------------------
+    const TOTAL_DURATION = 8.5;
+    const SCENE_TIME_SCALE = 6.0 / TOTAL_DURATION;
+    let currentTime = 0;
+    let isPlaying = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let lastFrameTime = performance.now();
+
+    // Pointer drag orbit
+    let dragYaw = 0;
+    let dragPitch = 0;
+    let targetYaw = 0;
+    let targetPitch = 0;
+    let isDragging = false;
+    let prevPointer = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      prevPointer = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      targetYaw += (e.clientX - prevPointer.x) * 0.006;
+      targetPitch = clamp(targetPitch + (e.clientY - prevPointer.y) * 0.004, -0.35, 0.35);
+      prevPointer = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+
+    function updateVesselMorph(glassBlend, cupBlend) {
+      const pos = vesselData.geo.attributes.position.array;
+      const { posIce, posGlass, posCup } = vesselData;
+
+      for (let i = 0; i < pos.length; i++) {
+        const iceToGlass = lerp(posIce[i], posGlass[i], glassBlend);
+        pos[i] = lerp(iceToGlass, posCup[i], cupBlend);
+      }
+
+      vesselData.geo.attributes.position.needsUpdate = true;
+      vesselData.geo.computeVertexNormals();
+
+      // Stitch seam normals for seamless reflections
+      const norm = vesselData.geo.attributes.normal.array;
+      for (let p = 0; p < PROFILE_COUNT; p++) {
+        const i0 = p * (RADIAL_SEGS + 1) * 3;
+        const i1 = (p * (RADIAL_SEGS + 1) + RADIAL_SEGS) * 3;
+        const nx = (norm[i0] + norm[i1]) * 0.5;
+        const ny = (norm[i0 + 1] + norm[i1 + 1]) * 0.5;
+        const nz = (norm[i0 + 2] + norm[i1 + 2]) * 0.5;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        norm[i0] = norm[i1] = nx / len;
+        norm[i0 + 1] = norm[i1 + 1] = ny / len;
+        norm[i0 + 2] = norm[i1 + 2] = nz / len;
+      }
+      vesselData.geo.attributes.normal.needsUpdate = true;
+    }
+
+    // UI References
+    const timelineInput = document.getElementById('timeline');
+    const timeLabel = document.getElementById('time-label');
+    const stageCaption = document.getElementById('stage-caption');
+    const brandReveal = document.getElementById('brand-reveal');
+    const btnPlay = document.getElementById('btn-play');
+    const btnReplay = document.getElementById('btn-replay');
+    const stageButtons = document.querySelectorAll('#stage-buttons button');
+
+    btnPlay.addEventListener('click', () => {
+      if (currentTime >= TOTAL_DURATION) currentTime = 0;
+      isPlaying = !isPlaying;
+      btnPlay.textContent = isPlaying ? 'Pause' : 'Play';
+      btnPlay.classList.toggle('active', isPlaying);
+    });
+
+    btnReplay.addEventListener('click', () => {
+      currentTime = 0;
+      isPlaying = true;
+      btnPlay.textContent = 'Pause';
+      btnPlay.classList.add('active');
+    });
+
+    timelineInput.addEventListener('input', (e) => {
+      currentTime = parseFloat(e.target.value);
+      isPlaying = false;
+      btnPlay.textContent = 'Play';
+      btnPlay.classList.remove('active');
+    });
+
+    stageButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentTime = parseFloat(btn.dataset.time);
+        isPlaying = false;
+        btnPlay.textContent = 'Play';
+        btnPlay.classList.remove('active');
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // Main Animation Loop
+    // -------------------------------------------------------------------------
+    function renderScene(t) {
+      t *= SCENE_TIME_SCALE;
+      // Stage caption
+      if (t < 0.95) stageCaption.textContent = 'Stage 1 — Sculpted Ice';
+      else if (t < 2.2) stageCaption.textContent = 'Stage 2 — Espresso Pour';
+      else if (t < 3.45) stageCaption.textContent = 'Stage 3 — Iced Glass Transformation';
+      else if (t < 4.85) stageCaption.textContent = 'Stage 4 — Mist & Mug Signature Cup';
+      else stageCaption.textContent = 'Stage 5 — Brand Reveal';
+
+      // --- 1. Vessel Morphing (Ice -> Glass -> Cup) ---
+      const glassMorph = smoothstep(t, 2.05, 3.25);
+      const cupMorph = smoothstep(t, 3.45, 4.35);
+      updateVesselMorph(glassMorph, cupMorph);
+
+      // Gentle ice intro scale
+      const introScale = lerp(0.84, 1.0, easeOutCubic(t / 0.65));
+      stageGroup.scale.setScalar(introScale);
+
+      // Subtle continuous turntable + pointer drag
+      dragYaw = lerp(dragYaw, targetYaw, 0.08);
+      dragPitch = lerp(dragPitch, targetPitch, 0.08);
+      const autoSpin = Math.sin(t * 0.45) * 0.065; // Keep the branded front facing the viewer.
+      stageGroup.rotation.y = autoSpin + dragYaw;
+      stageGroup.rotation.x = dragPitch;
+
+      // Optical material transition (Ice -> Crystal Glass -> Hidden behind paper cup)
+      opticalMat.ior = lerp(1.31, 1.50, glassMorph);
+      opticalMat.thickness = lerp(1.25, 0.065, glassMorph);
+      opticalMat.attenuationColor.setRGB(
+        lerp(0.86, 0.94, glassMorph),
+        lerp(0.94, 0.97, glassMorph),
+        lerp(1.0, 0.98, glassMorph)
+      );
+      const cupReveal = smoothstep(t, 3.58, 4.48);
+      opticalMat.opacity = 1 - smoothstep(t, 4.37, 4.58);
+      vesselMesh.visible = opticalMat.opacity > 0.01;
+
+      // Internal ice bubbles fade out as ice melts into glass
+      const bubbleOpacity = 1 - smoothstep(t, 1.95, 2.55);
+      bubbleGroup.visible = bubbleOpacity > 0.02;
+      bubbleMat.opacity = bubbleOpacity * 0.78;
+
+      // --- 2. Espresso Stream, Cascade, Droplets & Puddle ---
+      // Continuous top-down pour: source stays ABOVE the camera framing.
+      // The leading edge travels down onto the ice, then keeps flowing through
+      // the ice-to-glass morph. The trailing edge retreats upward at the end.
+      const streamStart = 0.72;
+      const streamEnd = 4.08;
+      if (t >= streamStart && t <= streamEnd) {
+        streamMesh.visible = true;
+        const sourceY = 6.4; // deliberately above the visible viewport
+        const impactY = lerp(1.18, 1.80, glassMorph);
+        const arrival = smoothstep(t, streamStart, 1.12);
+        const retreat = smoothstep(t, 3.76, streamEnd);
+        const leadingEdgeY = lerp(sourceY, impactY, arrival);
+        // Retract from the impact upward, not by dropping the source into view.
+        const bottomY = lerp(leadingEdgeY, sourceY, retreat);
+        updateStreamGeometry(sourceY, bottomY, t);
+      } else {
+        streamMesh.visible = false;
+      }
+
+      // Cascade coat over ice cube
+      if (t >= 1.12 && t <= 2.75) {
+        coatMesh.visible = true;
+        const coatProgress = smoothstep(t, 1.12, 1.95);
+        const coatFade = 1 - smoothstep(t, 2.15, 2.75);
+        coatPlane.constant = lerp(-1.25, 0.05, coatProgress);
+        coatMat.opacity = 0.88 * coatFade;
+      } else {
+        coatMesh.visible = false;
+      }
+
+      // Base puddle
+      if (t >= 1.28 && t <= 2.95) {
+        puddleMesh.visible = true;
+        const expand = smoothstep(t, 1.28, 2.15);
+        const retract = 1 - smoothstep(t, 2.35, 2.95);
+        const r = lerp(0.58, 0.94, expand) * lerp(0.65, 1.0, retract);
+        puddleMesh.scale.set(r, 1, r);
+        puddleMat.opacity = 0.88 * retract;
+      } else {
+        puddleMesh.visible = false;
+      }
+
+      // Splash droplets
+      const splashActive = t >= 1.12 && t <= 3.82;
+      droplets.forEach((d) => {
+        if (!splashActive) {
+          d.visible = false;
+          return;
+        }
+        d.visible = true;
+        const cycle = ((t - 1.10) * 1.9 + d.userData.phase) % 1;
+        const impactY = lerp(1.18, 1.80, glassMorph);
+        const dist = Math.sin(cycle * Math.PI * 0.75) * 0.48 * d.userData.speed;
+        const arcY = impactY + cycle * 0.50 - cycle * cycle * 0.90;
+        d.position.set(
+          Math.cos(d.userData.angle) * dist,
+          arcY,
+          Math.sin(d.userData.angle) * dist
+        );
+        const sc = Math.sin(cycle * Math.PI);
+        d.scale.setScalar(Math.max(0.001, sc) * (0.65 + 0.35 * d.userData.speed));
+      });
+
+      // --- 3. Internal Iced Coffee, Crema & Floating Ice ---
+      const liquidShow = smoothstep(t, 2.15, 2.35);
+      const liquidHide = 1 - smoothstep(t, 3.65, 4.15);
+      const liqAlpha = liquidShow * liquidHide;
+      if (liqAlpha > 0.01) {
+        liquidBodyMesh.visible = true;
+        cremaMesh.visible = true;
+        const fillProgress = smoothstep(t, 2.15, 3.15);
+        const liqTop = lerp(0.38, 1.46, fillProgress);
+        const liqBot = 0.17;
+        const h = Math.max(0.02, liqTop - liqBot);
+        liquidBodyMesh.scale.set(lerp(0.84, 1.0, fillProgress), h, lerp(0.84, 1.0, fillProgress));
+        liquidBodyMesh.position.y = liqBot + h * 0.5;
+        liquidBodyMat.opacity = liqAlpha;
+
+        cremaMesh.position.y = liqTop + 0.004;
+        const cScale = lerp(0.82, 0.99, fillProgress);
+        cremaMesh.scale.setScalar(cScale);
+        cremaMesh.rotation.y = t * 0.45;
+        cremaMat.opacity = liqAlpha;
+
+        // Floating ice cubes
+        const floatReveal = smoothstep(t, 2.65, 3.25) * liquidHide;
+        floatIceGroup.visible = floatReveal > 0.01;
+        floatCubes.forEach((fc, idx) => {
+          const bob = Math.sin(t * 2.8 + idx * 1.9) * 0.024;
+          fc.position.set(
+            fc.userData.base[0],
+            liqTop - 0.06 + bob,
+            fc.userData.base[2]
+          );
+          fc.rotation.set(
+            fc.userData.rot[0] + Math.sin(t + idx) * 0.08,
+            fc.userData.rot[1] + t * 0.25,
+            fc.userData.rot[2]
+          );
+          fc.scale.setScalar(floatReveal);
+        });
+      } else {
+        liquidBodyMesh.visible = false;
+        cremaMesh.visible = false;
+        floatIceGroup.visible = false;
+      }
+
+      // --- 4. Signature Cup Sweep & Matte-Black Lid ---
+      if (cupReveal > 0.005) {
+        cupShellMesh.visible = true;
+        const sweepY = lerp(-0.02, 2.08, cupReveal);
+        cupSweepPlane.constant = sweepY;
+
+        // Glowing gold transformation band at the sweep edge
+        const glowAlpha = Math.sin(cupReveal * Math.PI);
+        sweepGlowMat.opacity = 0; // no artificial energy-ring effect
+        sweepGlowRing.visible = false;
+        sweepGlowRing.position.y = sweepY;
+        const ringR = lerp(0.54, 0.80, clamp(sweepY / 1.98, 0, 1)) / 0.68;
+        sweepGlowRing.scale.setScalar(ringR);
+      } else {
+        cupShellMesh.visible = false;
+        sweepGlowRing.visible = false;
+      }
+
+      // Lid descent & crisp lock onto rolled rim
+      const lidStart = 4.20;
+      const lidEnd = 4.82;
+      if (t >= lidStart) {
+        lidMesh.visible = true;
+        const lp = easeInOutCubic((t - lidStart) / (lidEnd - lidStart));
+        const settle = t > lidEnd ? Math.sin((t - lidEnd) * 14) * Math.exp(-(t - lidEnd) * 7) * 0.008 : 0;
+        lidMesh.position.y = lerp(2.58, 1.97, lp) + settle;
+        lidMesh.scale.setScalar(lerp(0.96, 1.0, lp));
+      } else {
+        lidMesh.visible = false;
+      }
+
+      // --- 5. Camera Framing & Brand Reveal ---
+      const zoomPour = smoothstep(t, 0.9, 2.5);
+      const pullBackReveal = smoothstep(t, 4.65, 5.65);
+      camera.position.z = lerp(6.2, 5.75, zoomPour) + pullBackReveal * 0.85;
+      camera.position.y = lerp(1.55, 1.48, zoomPour) + pullBackReveal * 0.35;
+      camera.lookAt(0, lerp(0.75, 0.92, pullBackReveal) + pullBackReveal * 0.25, 0);
+
+      // Mist & steam sprites
+      const steamPhase = smoothstep(t, 1.0, 1.5) * (1 - smoothstep(t, 3.6, 4.2));
+      const bgMistPhase = smoothstep(t, 4.4, 5.3);
+      mistSprites.forEach((sp) => {
+        const { seed, isBg } = sp.userData;
+        if (!isBg) {
+          const cycle = (t * 0.45 + seed) % 1;
+          sp.position.set(
+            Math.sin(t * 1.4 + seed) * 0.18,
+            1.35 + cycle * 1.35,
+            Math.cos(t * 1.1 + seed) * 0.14
+          );
+          sp.scale.setScalar(0.55 + cycle * 0.85);
+          sp.material.opacity = steamPhase * Math.sin(cycle * Math.PI) * 0.34;
+        } else {
+          const drift = ((t * 0.12 + seed) % 2) - 1;
+          sp.position.set(drift * 2.6, 0.55 + Math.sin(seed) * 0.4, -1.6 - (seed % 2));
+          sp.scale.set(3.4, 1.5, 1);
+          sp.material.opacity = bgMistPhase * 0.26;
+        }
+      });
+
+      // Stage 5 Brand Reveal DOM toggle
+      brandReveal.classList.toggle('visible', t >= 4.78);
+
+      renderer.render(scene, camera);
+      canvas.dataset.ready = "1";
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (document.hidden) { lastFrameTime = now; return; }
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.25);
+      lastFrameTime = now;
+
+      if (isPlaying) {
+        currentTime += dt;
+        if (currentTime >= TOTAL_DURATION) {
+          currentTime = TOTAL_DURATION;
+          isPlaying = false;
+          btnPlay.textContent = 'Play';
+          btnPlay.classList.remove('active');
+        }
+      }
+
+      timelineInput.value = currentTime.toFixed(2);
+      timeLabel.textContent = `${currentTime.toFixed(2)}s / ${TOTAL_DURATION.toFixed(2)}s`;
+      renderScene(currentTime);
+    }
+
+    document.addEventListener('visibilitychange', () => { lastFrameTime = performance.now(); });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    btnPlay.textContent = isPlaying ? "Pause" : "Play";
+    btnPlay.classList.toggle("active", isPlaying);
+    requestAnimationFrame(animate);
+  </script>
+<script>setTimeout(function(){if(!document.querySelector("canvas").dataset.ready){document.getElementById("stage-caption").textContent="Renderer unavailable — check internet / WebGL";}},12000);</script>
+</body>
+</html>
