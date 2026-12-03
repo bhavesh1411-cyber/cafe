@@ -75,14 +75,19 @@ Food photography remains based on the **existing menu images**. The latest clari
 
 **Visitor journey**
 
-`Arrival` → `Cinematic intro` → `Explore the café`
-
-| From Explore | Next step |
-|---|---|
-| Menu and filters | Demo cart |
-| Find My Cup | Suggested drink → Demo cart |
-| Find Your Corner | Seating recommendation |
-| Games and Passport | Rewards and discoveries |
+```mermaid
+flowchart TD
+    A[Visitor arrives] --> B[Cinematic coffee intro]
+    B --> C[Explore Mist and Mug]
+    C --> D[Menu and filters]
+    C --> E[Find My Cup]
+    C --> F[Find Your Corner]
+    C --> G[Games and Cloud Passport]
+    D --> H[Demo cart]
+    E --> H
+    F --> I[Seating suggestion]
+    G --> J[Rewards and discoveries]
+```
 
 ## Behind the atmosphere
 
@@ -93,13 +98,18 @@ The current café experience is based on **HTML, CSS, JavaScript, and Three.js/W
 
 **Website architecture**
 
-| Component | Role | Storage / integration |
-|---|---|---|
-| Static café website | Customer-facing UI | HTML, CSS, JavaScript |
-| Three.js intro | Cinematic arrival | Browser WebGL |
-| Menu and recommendations | Rule-based interactions | Browser-side data |
-| Demo cart, reservations and games | Interactive demonstration | Browser `localStorage` where used |
-| Separate analytics dashboard | Independent dashboard demo | Sample or imported records; no automatic live order sync |
+```mermaid
+flowchart LR
+    A[Visitor browser] --> B[Static cafe website]
+    B --> C[Three.js intro]
+    B --> D[Menu and recommendation rules]
+    B --> E[Demo cart and reservations]
+    B --> F[Games and Passport]
+    E --> G[Browser localStorage]
+    H[Separate analytics dashboard] --> I[Sample or imported data]
+```
+
+The dashboard is a separate demonstration; it is not automatically connected to live café orders.
 
 ### What changed in the latest versions
 
